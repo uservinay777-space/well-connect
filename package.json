@@ -15,12 +15,18 @@
     "test:e2e": "npm run test:e2e --workspace=@local-connect/database",
     "db:generate": "npm run db:generate --workspace=@local-connect/database",
     "db:migrate": "npm run db:migrate --workspace=@local-connect/database",
+    "db:migrate:prod": "node packages/database/dist/migrate.js",
     "db:seed": "npm run db:seed --workspace=@local-connect/database",
+    "db:seed:prod": "node packages/database/dist/seeds/seed.js",
+    "start:api": "node apps/api/dist/server.js",
     "dev": "npm run dev:api & npm run dev:mobile",
     "dev:api": "npm run dev --workspace=@local-connect/api",
     "dev:mobile": "npm run start --workspace=@local-connect/mobile",
     "docker:up": "docker compose up -d",
     "docker:down": "docker compose down"
+  },
+  "engines": {
+    "node": ">=20.0.0"
   },
   "devDependencies": {
     "@types/node": "^22.10.1",

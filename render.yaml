@@ -1,0 +1,32 @@
+services:
+  # 1. Local Connect API Web Service (Fastify / Express REST & WebSockets)
+  - type: web
+    name: well-connect-api
+    runtime: node
+    plan: free # Can be upgraded to starter for persistent compute
+    region: oregon # or frankfurt, singapore, etc.
+    branch: main
+    buildCommand: npm install
+    preDeployCommand: npm run db:migrate:prod
+    startCommand: npm run start:api
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: PORT
+        value: 10000
+      - key: HOST
+        value: 0.0.0.0
+      - key: DATABASE_URL
+        fromDatabase:
+          name: well-connect-db
+          property: connectionString
+
+databases:
+  # 2. Managed PostgreSQL with PostGIS Extension
+  - name: well-connect-db
+    databaseName: local_connect
+    user: local_connect_user
+    plan: free # or starter
+    region: oregon
+    postgresMajorVersion: 16

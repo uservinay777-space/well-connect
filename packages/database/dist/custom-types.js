@@ -1,0 +1,115 @@
+import { customType } from 'drizzle-orm/pg-core';
+/**
+ * Serializes a GeoPoint to PostGIS EWKT
+ */
+export function pointToDriver(val) {
+    if (!val || !val.coordinates || val.coordinates.length !== 2) {
+        throw new Error(`Invalid GeoPoint coordinates. Expected [longitude, latitude], received ${JSON.stringify(val)}`);
+    }
+    const [lng, lat] = val.coordinates;
+    return `SRID=4326;POINT(${lng} ${lat})`;
+}
+/**
+ * Deserializes PostGIS Point return (WKT, EWKT, or GeoJSON) to GeoPoint
+ */
+export function pointFromDriver(val) {
+    if (!val) {
+        return { type: 'Point', coordinates: [0, 0] };
+    }
+    if (typeof val === 'object' &&
+        val !== null &&
+        'type' in val &&
+        val.type === 'Point') {
+        return val;
+    }
+    if (typeof val === 'string') {
+        const match = val.match(/POINT\s*\(\s*([-\d.]+)\s+([-\d.]+)\s*\)/i);
+        if (match) {
+            return {
+                type: 'Point',
+                coordinates: [parseFloat(match[1]), parseFloat(match[2])],
+            };
+        }
+        try {
+            const parsed = JSON.parse(val);
+            if (parsed.coordinates) {
+                return parsed;
+            }
+        }
+        catch {
+            // Fall through
+        }
+    }
+    return { type: 'Point', coordinates: [0, 0] };
+}
+/**
+ * Serializes a GeoPolygon to PostGIS EWKT
+ */
+export function polygonToDriver(val) {
+    if (!val || !val.coordinates || !val.coordinates.length) {
+        throw new Error(`Invalid GeoPolygon coordinates. Expected array of rings, received ${JSON.stringify(val)}`);
+    }
+    const rings = val.coordinates
+        .map((ring) => `(${ring.map(([lng, lat]) => `${lng} ${lat}`).join(', ')})`)
+        .join(', ');
+    return `SRID=4326;POLYGON(${rings})`;
+}
+/**
+ * Deserializes PostGIS Polygon return (WKT, EWKT, or GeoJSON) to GeoPolygon
+ */
+export function polygonFromDriver(val) {
+    if (!val) {
+        return { type: 'Polygon', coordinates: [] };
+    }
+    if (typeof val === 'object' &&
+        val !== null &&
+        'type' in val &&
+        val.type === 'Polygon') {
+        return val;
+    }
+    if (typeof val === 'string') {
+        try {
+            const cleaned = val.replace(/SRID=\d+;/, '').trim();
+            if (cleaned.startsWith('{')) {
+                return JSON.parse(cleaned);
+            }
+            const ringsMatch = cleaned.match(/POLYGON\s*\(\((.*?)\)\)/i);
+            if (ringsMatch) {
+                const ringStr = ringsMatch[1];
+                const coords = ringStr.split(',').map((pair) => {
+                    const [lng, lat] = pair.trim().split(/\s+/).map(Number);
+                    return [lng, lat];
+                });
+                return {
+                    type: 'Polygon',
+                    coordinates: [coords],
+                };
+            }
+        }
+        catch {
+            // Fall through
+        }
+    }
+    return { type: 'Polygon', coordinates: [] };
+}
+/**
+ * Custom PostGIS Point geometry type (SRID 4326) for Drizzle ORM.
+ */
+export const geometryPoint = customType({
+    dataType() {
+        return 'geometry(Point, 4326)';
+    },
+    toDriver: pointToDriver,
+    fromDriver: pointFromDriver,
+});
+/**
+ * Custom PostGIS Polygon geometry type (SRID 4326) for Drizzle ORM.
+ */
+export const geometryPolygon = customType({
+    dataType() {
+        return 'geometry(Polygon, 4326)';
+    },
+    toDriver: polygonToDriver,
+    fromDriver: polygonFromDriver,
+});
+//# sourceMappingURL=custom-types.js.map

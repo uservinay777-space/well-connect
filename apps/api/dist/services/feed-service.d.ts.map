@@ -1,0 +1,1 @@
+{"version":3,"file":"feed-service.d.ts","sourceRoot":"","sources":["../../src/services/feed-service.ts"],"names":[],"mappings":"AAkBA,OAAO,KAAK,EACV,wBAAwB,EACxB,gBAAgB,EAKjB,MAAM,sBAAsB,CAAC;AAwC9B,qBAAa,WAAW;IACtB;;;OAGG;WACiB,qBAAqB,CACvC,MAAM,EAAE,gBAAgB,GACvB,OAAO,CAAC,wBAAwB,CAAC;IA2FpC;;OAEG;WACW,eAAe,CAAC,MAAM,EAAE,gBAAgB,GAAG,wBAAwB;CAgFlF"}

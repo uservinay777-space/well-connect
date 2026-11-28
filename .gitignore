@@ -7,11 +7,12 @@ build/
 .env.local
 .DS_Store
 
-# Package outputs
-packages/*/dist
-apps/*/dist
+# Package outputs (tracked for zero-compile production deployments)
+# packages/*/dist
+# apps/*/dist
 apps/mobile/.expo/
 apps/mobile/web-build/
+*.tsbuildinfo
 
 # Prisma generated
 prisma/generated/

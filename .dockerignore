@@ -1,0 +1,7 @@
+node_modules
+apps/mobile
+.git
+.gemini
+*.tsbuildinfo
+*.log
+.DS_Store

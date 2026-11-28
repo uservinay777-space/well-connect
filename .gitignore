@@ -1,0 +1,18 @@
+node_modules/
+dist/
+build/
+.cache/
+*.log
+.env
+.env.local
+.DS_Store
+
+# Package outputs
+packages/*/dist
+apps/*/dist
+apps/mobile/.expo/
+apps/mobile/web-build/
+
+# Prisma generated
+prisma/generated/
+

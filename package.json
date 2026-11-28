@@ -1,0 +1,30 @@
+{
+  "name": "local-connect-monorepo",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Local Connect - Travel application tailored for Indian domestic travelers",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "build": "npm run build --workspaces --if-present",
+    "lint": "npm run lint --workspaces --if-present",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "test": "npm run test --workspaces --if-present",
+    "test:e2e": "npm run test:e2e --workspace=@local-connect/database",
+    "db:generate": "npm run db:generate --workspace=@local-connect/database",
+    "db:migrate": "npm run db:migrate --workspace=@local-connect/database",
+    "db:seed": "npm run db:seed --workspace=@local-connect/database",
+    "dev": "npm run dev:api & npm run dev:mobile",
+    "dev:api": "npm run dev --workspace=@local-connect/api",
+    "dev:mobile": "npm run start --workspace=@local-connect/mobile",
+    "docker:up": "docker compose up -d",
+    "docker:down": "docker compose down"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.1",
+    "typescript": "^5.7.2"
+  }
+}
+

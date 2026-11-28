@@ -1,0 +1,369 @@
+datasource db {
+  provider   = "postgresql"
+  url        = env("DATABASE_URL")
+  extensions = [postgis]
+}
+
+generator client {
+  provider        = "prisma-client-js"
+  previewFeatures = ["postgresqlExtensions"]
+}
+
+enum RecommendationCategory {
+  FOOD
+  CRAFT
+  HISTORY
+  DISCOUNT
+  NGO
+
+  @@map("recommendation_category")
+}
+
+enum VerificationStatus {
+  VERIFIED
+  COMMUNITY
+
+  @@map("verification_status")
+}
+
+enum PhraseCategory {
+  GREETING
+  GRATITUDE
+  COMMERCE
+  ASSISTANCE
+
+  @@map("phrase_category")
+}
+
+enum EmergencyCategory {
+  POLICE
+  HOSPITAL
+  AMBULANCE
+  TOURIST_HELPLINE
+  WOMEN_SAFETY
+
+  @@map("emergency_category")
+}
+
+enum VerificationLevel {
+  UNVERIFIED
+  SELFIE_VERIFIED
+  GOVT_ID_VERIFIED
+
+  @@map("verification_level")
+}
+
+enum SelfieVerificationStatus {
+  NONE
+  PENDING
+  APPROVED
+  REJECTED
+
+  @@map("selfie_verification_status")
+}
+
+enum TravelStyle {
+  BACKPACKER
+  BUDGET
+  LEISURE
+  WORKATION
+
+  @@map("travel_style")
+}
+
+enum TripPlanStatus {
+  PLANNING
+  CONFIRMED
+  CANCELLED
+
+  @@map("trip_plan_status")
+}
+
+enum MatchType {
+  PRE_VISIT
+  ON_SITE
+
+  @@map("match_type")
+}
+
+enum MatchStatus {
+  INITIATED_BY_A
+  INITIATED_BY_B
+  MUTUAL_OPT_IN
+  DECLINED
+  BLOCKED
+
+  @@map("match_status")
+}
+
+enum HotelTier {
+  BOUTIQUE
+  HERITAGE
+  HOMESTAY
+  RESORT
+
+  @@map("hotel_tier")
+}
+
+enum GroupTripStatus {
+  PROPOSING
+  QUORUM_REACHED
+  NEGOTIATION_LOCKED
+  CONFIRMED
+  CANCELLED
+
+  @@map("group_trip_status")
+}
+
+enum CommitmentStatus {
+  JOINED
+  DEPOSIT_COMMITTED
+  DROPPED
+
+  @@map("commitment_status")
+}
+
+model Region {
+  id                  String   @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  name                String   @db.VarChar(255)
+  state               String   @db.VarChar(255)
+  primaryLanguageCode String   @map("primary_language_code") @db.VarChar(10)
+  boundary            Unsupported("geometry(Polygon, 4326)")
+  boundingBox         Json     @map("bounding_box")
+  createdAt           DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt           DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  recommendations   Recommendation[]
+  languagePhrases   LanguagePhrase[]
+  emergencyContacts EmergencyContact[]
+  tripPlans         TripPlan[]
+  livePresences     LivePresence[]
+  partnerHotels     PartnerHotel[]
+  groupTrips        GroupTrip[]
+  destinationVotes  GroupDestinationVote[]
+
+  @@map("regions")
+}
+
+model Recommendation {
+  id                 String                 @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  regionId           String                 @map("region_id") @db.Uuid
+  title              String                 @db.VarChar(255)
+  category           RecommendationCategory
+  description        String                 @db.Text
+  coordinates        Unsupported("geometry(Point, 4326)")
+  isTouristTrap      Boolean                @default(false) @map("is_tourist_trap")
+  verificationStatus VerificationStatus     @default(VERIFIED) @map("verification_status")
+  address            String                 @db.Text
+  metadata           Json                   @default("{}")
+  createdAt          DateTime               @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt          DateTime               @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  region Region @relation(fields: [regionId], references: [id], onDelete: Cascade)
+
+  @@index([regionId], map: "idx_recommendations_region_id")
+  @@index([category], map: "idx_recommendations_category")
+  @@map("recommendations")
+}
+
+model LanguagePhrase {
+  id                    String         @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  regionId              String         @map("region_id") @db.Uuid
+  languageName          String         @map("language_name") @db.VarChar(100)
+  phraseEnglish         String         @map("phrase_english") @db.Text
+  phraseLocalScript     String         @map("phrase_local_script") @db.Text
+  phoneticTranscription String         @map("phonetic_transcription") @db.Text
+  category              PhraseCategory
+  audioUrl              String?        @map("audio_url") @db.Text
+  createdAt             DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt             DateTime       @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  region Region @relation(fields: [regionId], references: [id], onDelete: Cascade)
+
+  @@index([regionId], map: "idx_language_phrases_region_id")
+  @@map("language_phrases")
+}
+
+model EmergencyContact {
+  id              String            @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  regionId        String            @map("region_id") @db.Uuid
+  entityName      String            @map("entity_name") @db.VarChar(255)
+  category        EmergencyCategory
+  phoneNumber     String            @map("phone_number") @db.VarChar(50)
+  alternateNumber String?           @map("alternate_number") @db.VarChar(50)
+  address         String            @db.Text
+  coordinates     Unsupported("geometry(Point, 4326)")
+  isTollFree      Boolean           @default(false) @map("is_toll_free")
+  createdAt       DateTime          @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime          @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  region Region @relation(fields: [regionId], references: [id], onDelete: Cascade)
+
+  @@index([regionId], map: "idx_emergency_contacts_region_id")
+  @@map("emergency_contacts")
+}
+
+model User {
+  id                       String                   @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  name                     String                   @db.Text
+  email                    String                   @unique @db.Text
+  phone                    String                   @db.Text
+  bio                      String?                  @db.VarChar(250)
+  avatarUrl                String?                  @map("avatar_url") @db.Text
+  verificationLevel        VerificationLevel        @default(UNVERIFIED) @map("verification_level")
+  selfieVerificationStatus SelfieVerificationStatus @default(NONE) @map("selfie_verification_status")
+  isIdVerified             Boolean                  @default(false) @map("is_id_verified")
+  idVerificationToken      String?                  @map("id_verification_token") @db.Text
+  createdAt                DateTime                 @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt                DateTime                 @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  tripPlans         TripPlan[]
+  livePresence      LivePresence?
+  matchesInitiated  BuddyMatch[]       @relation("MatchesUserA")
+  matchesReceived   BuddyMatch[]       @relation("MatchesUserB")
+  createdGroupTrips GroupTrip[]        @relation("CreatedGroupTrips")
+  groupMemberships  GroupMembership[]
+
+  @@index([email], map: "idx_users_email")
+  @@index([verificationLevel], map: "idx_users_verification_level")
+  @@map("users")
+}
+
+model TripPlan {
+  id                  String         @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  userId              String         @map("user_id") @db.Uuid
+  destinationRegionId String         @map("destination_region_id") @db.Uuid
+  travelStartMonth    DateTime       @map("travel_start_month") @db.Timestamptz(6)
+  travelEndMonth      DateTime       @map("travel_end_month") @db.Timestamptz(6)
+  travelStyle         TravelStyle    @map("travel_style")
+  status              TripPlanStatus @default(PLANNING)
+  createdAt           DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt           DateTime       @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  user              User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  destinationRegion Region @relation(fields: [destinationRegionId], references: [id], onDelete: Cascade)
+
+  @@index([userId], map: "idx_trip_plans_user_id")
+  @@index([destinationRegionId], map: "idx_trip_plans_destination_region_id")
+  @@index([travelStartMonth], map: "idx_trip_plans_start_month")
+  @@map("trip_plans")
+}
+
+model LivePresence {
+  id             String   @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  userId         String   @unique @map("user_id") @db.Uuid
+  regionId       String   @map("region_id") @db.Uuid
+  coordinates    Unsupported("geometry(Point, 4326)")
+  isDiscoverable Boolean  @default(false) @map("is_discoverable")
+  lastPingAt     DateTime @default(now()) @map("last_ping_at") @db.Timestamptz(6)
+  expiresAt      DateTime @map("expires_at") @db.Timestamptz(6)
+
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  region Region @relation(fields: [regionId], references: [id], onDelete: Cascade)
+
+  @@index([userId], map: "idx_live_presence_user_id")
+  @@index([regionId], map: "idx_live_presence_region_id")
+  @@index([isDiscoverable], map: "idx_live_presence_discoverable")
+  @@map("live_presence")
+}
+
+model BuddyMatch {
+  id        String      @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  userAId   String      @map("user_a_id") @db.Uuid
+  userBId   String      @map("user_b_id") @db.Uuid
+  matchType MatchType   @map("match_type")
+  status    MatchStatus
+  createdAt DateTime    @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime    @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  userA User @relation("MatchesUserA", fields: [userAId], references: [id], onDelete: Cascade)
+  userB User @relation("MatchesUserB", fields: [userBId], references: [id], onDelete: Cascade)
+
+  @@index([userAId], map: "idx_buddy_matches_user_a_id")
+  @@index([userBId], map: "idx_buddy_matches_user_b_id")
+  @@index([status], map: "idx_buddy_matches_status")
+  @@map("buddy_matches")
+}
+
+model PartnerHotel {
+  id                   String    @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  regionId             String    @map("region_id") @db.Uuid
+  name                 String    @db.VarChar(255)
+  description          String?   @db.Text
+  address              String    @db.Text
+  tier                 HotelTier
+  baseRackRate         Int       @map("base_rack_rate")
+  groupDiscountRate    Int       @map("group_discount_rate")
+  commissionPercentage Decimal   @default(10.00) @map("commission_percentage") @db.Decimal(5, 2)
+  contactEmail         String?   @map("contact_email") @db.Text
+  images               Json      @default("[]")
+  coordinates          Unsupported("geometry(Point, 4326)")
+  createdAt            DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt            DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  region     Region      @relation(fields: [regionId], references: [id], onDelete: Cascade)
+  groupTrips GroupTrip[]
+
+  @@index([regionId], map: "idx_partner_hotels_region_id")
+  @@index([tier], map: "idx_partner_hotels_tier")
+  @@map("partner_hotels")
+}
+
+model GroupTrip {
+  id                  String          @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  creatorId           String          @map("creator_id") @db.Uuid
+  destinationRegionId String?         @map("destination_region_id") @db.Uuid
+  title               String          @db.VarChar(255)
+  description         String?         @db.Text
+  targetMonth         DateTime        @map("target_month") @db.Timestamptz(6)
+  targetGroupSize     Int             @default(10) @map("target_group_size")
+  minQuorum           Int             @default(8) @map("min_quorum")
+  currentMemberCount  Int             @default(1) @map("current_member_count")
+  status              GroupTripStatus @default(PROPOSING)
+  selectedHotelId     String?         @map("selected_hotel_id") @db.Uuid
+  createdAt           DateTime        @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt           DateTime        @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  creator           User                   @relation("CreatedGroupTrips", fields: [creatorId], references: [id], onDelete: Cascade)
+  destinationRegion Region?                @relation(fields: [destinationRegionId], references: [id], onDelete: SetNull)
+  selectedHotel     PartnerHotel?          @relation(fields: [selectedHotelId], references: [id], onDelete: SetNull)
+  memberships       GroupMembership[]
+  destinationVotes  GroupDestinationVote[]
+
+  @@index([creatorId], map: "idx_group_trips_creator_id")
+  @@index([destinationRegionId], map: "idx_group_trips_destination_region")
+  @@index([status], map: "idx_group_trips_status")
+  @@index([targetMonth], map: "idx_group_trips_target_month")
+  @@map("group_trips")
+}
+
+model GroupMembership {
+  id               String           @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  groupTripId      String           @map("group_trip_id") @db.Uuid
+  userId           String           @map("user_id") @db.Uuid
+  commitmentStatus CommitmentStatus @default(JOINED) @map("commitment_status")
+  depositAmountInr Int              @default(0) @map("deposit_amount_inr")
+  joinedAt         DateTime         @default(now()) @map("joined_at") @db.Timestamptz(6)
+
+  groupTrip GroupTrip @relation(fields: [groupTripId], references: [id], onDelete: Cascade)
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([groupTripId, userId], map: "uq_group_trip_user")
+  @@index([groupTripId], map: "idx_group_memberships_trip_id")
+  @@index([userId], map: "idx_group_memberships_user_id")
+  @@map("group_memberships")
+}
+
+model GroupDestinationVote {
+  id                String @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  groupTripId       String @map("group_trip_id") @db.Uuid
+  suggestedRegionId String @map("suggested_region_id") @db.Uuid
+  voteCount         Int    @default(0) @map("vote_count")
+
+  groupTrip       GroupTrip @relation(fields: [groupTripId], references: [id], onDelete: Cascade)
+  suggestedRegion Region    @relation(fields: [suggestedRegionId], references: [id], onDelete: Cascade)
+
+  @@index([groupTripId], map: "idx_group_votes_trip_id")
+  @@index([suggestedRegionId], map: "idx_group_votes_region_id")
+  @@map("group_destination_votes")
+}

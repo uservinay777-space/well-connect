@@ -1,0 +1,26 @@
+{
+  "expo": {
+    "name": "Local Connect",
+    "slug": "local-connect",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "ios": {
+      "supportsTablet": true,
+      "infoPlist": {
+        "NSLocationWhenInUseUsageDescription": "Local Connect triggers authentic recommendations and emergency services tailored to your current Indian travel region.",
+        "NSLocationAlwaysAndWhenInUseUsageDescription": "Local Connect monitors regional geofence boundaries to auto-save emergency hotlines and provide micro-language phrases in the background."
+      }
+    },
+    "android": {
+      "permissions": [
+        "ACCESS_COARSE_LOCATION",
+        "ACCESS_FINE_LOCATION",
+        "ACCESS_BACKGROUND_LOCATION"
+      ]
+    },
+    "plugins": [
+      "expo-status-bar"
+    ]
+  }
+}
